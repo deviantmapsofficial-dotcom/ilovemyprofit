@@ -80,6 +80,8 @@ export function ProfitCalculator({
     setAdCost('0');
   };
 
+  const isFreelance = platform?.name === 'Upwork' || platform?.name === 'Fiverr';
+
   const p = num(price);
   const c = num(cost);
   const f = num(feePct);
@@ -184,7 +186,7 @@ export function ProfitCalculator({
 
           <NumField
             id="profit-price"
-            label="Selling Price"
+            label={isFreelance ? 'Project / Gig Price' : 'Selling Price'}
             value={price}
             onChange={setPrice}
             symbol={currency.symbol}
@@ -192,7 +194,7 @@ export function ProfitCalculator({
           />
           <NumField
             id="profit-cost"
-            label="Product / Making Cost"
+            label={isFreelance ? 'Contractor / Software Cost (optional)' : 'Product / Making Cost'}
             value={cost}
             onChange={setCost}
             symbol={currency.symbol}
@@ -238,7 +240,7 @@ export function ProfitCalculator({
           </div>
           <NumField
             id="profit-ad"
-            label="Ad / Delivery Cost (optional)"
+            label={isFreelance ? 'Connects / Promotion Cost (optional)' : 'Ad / Delivery Cost (optional)'}
             value={adCost}
             onChange={setAdCost}
             symbol={currency.symbol}
@@ -261,7 +263,7 @@ export function ProfitCalculator({
             ) : (
               <TrendingDown size={18} className="text-red-500" aria-hidden="true" />
             )}
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">Net Profit</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">{isFreelance ? 'Net Take-Home Pay' : 'Net Profit'}</span>
           </div>
           <AnimatedNumber
             value={netProfit}
@@ -276,7 +278,7 @@ export function ProfitCalculator({
             }`}
           >
             <Percent size={11} aria-hidden="true" />
-            {margin.toFixed(1)}% Profit Margin
+            {margin.toFixed(1)}% {isFreelance ? 'Net Take-Home' : 'Profit Margin'}
           </span>
         </div>
 
