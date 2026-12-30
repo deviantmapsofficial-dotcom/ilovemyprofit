@@ -4,6 +4,7 @@ import { Sparkles, Eraser, Download, MessageCircle, Copy, Check, Clock, AlertCir
 import { useApp } from '@/context/AppContext';
 import { Card } from '@/components/Card';
 import { NumField, num } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
 import { formatMoney, todayISO, formatDate } from '@/lib/format';
 import { generateInvoicePdf, type InvoiceReportData } from '@/lib/pdfInvoice';
 import { TEMPLATES, formatDayTxt, type FeeMode, type Stage } from '@/lib/reminderTemplates';
@@ -370,12 +371,11 @@ export function InvoiceReminder({
               </fieldset>
             </div>
             {stage !== 'overdue' && feeOn && (
-              <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium leading-relaxed text-amber-700 dark:text-amber-400">
-                <Clock size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <AdvisoryNote>
                 {stage === 'today'
                   ? `Last day to pay — ${fee}% (${feeMode === 'perday' ? `${dailyStr}/day` : flatStr}) late fee starts tomorrow`
                   : `Note: ${fee}% (${feeMode === 'perday' ? `${dailyStr}/day` : flatStr}) late fee applies if unpaid after ${hasDue ? formatDate(dueDate) : 'the due date'}`}
-              </p>
+              </AdvisoryNote>
             )}
             {stage !== 'overdue' && !feeOn && hasDue && (
               <p className="flex items-center gap-1.5 rounded-lg bg-app px-3 py-2 text-xs font-medium text-muted">

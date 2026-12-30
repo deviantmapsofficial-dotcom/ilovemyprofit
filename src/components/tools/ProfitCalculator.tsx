@@ -16,6 +16,7 @@ import { Card } from '@/components/Card';
 import { StackedBar } from '@/components/StackedBar';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { NumField, num, fmt } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
 import { PlatformSelect } from './PlatformSelect';
 import { DEFAULT_PLATFORM, ALL_PLATFORMS, type Platform } from '@/lib/platforms';
 import { PLATFORM_ROUTES } from '@/lib/seoRoutes';
@@ -229,11 +230,11 @@ export function ProfitCalculator({
                 %
               </span>
             </div>
-            <p className="mt-1.5 text-xs text-muted">
+            <AdvisoryNote>
               {platform
                 ? `Standard ${platform.name} fee: ~${platform.fee}%. Adjust freely — this box is always editable.`
                 : 'Pick a platform above to auto-fill its standard fee, or type your own.'}
-            </p>
+            </AdvisoryNote>
           </div>
           <NumField
             id="profit-ad"

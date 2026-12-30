@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Download, Copy, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/Card';
 import { NumField, num } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
 import { useToast } from '@/components/Toast';
 import { buildPdf, summaryTable, sectionHeading } from '@/lib/pdfBrand';
 import { downloadPdf } from '@/lib/pdfShare';
@@ -211,11 +212,11 @@ export function PayoneerWiseCalculator() {
             <NumField id="pw-wise" label="Wise Transfer Fee" value={wiseFee} onChange={setWiseFee} suffix="%" />
           </div>
 
-          <p className="rounded-xl bg-app p-3 text-xs leading-relaxed text-muted">
+          <AdvisoryNote>
             Cross-currency bank withdrawals via Payoneer typically carry a 2%–3% FX spread (up to 4% in select corridors),
             while Wise converts at the mid-market rate plus a transparent 0.4%–1.1% variable fee. Every rate and fee box
             above stays fully editable.
-          </p>
+          </AdvisoryNote>
         </div>
       </Card>
 

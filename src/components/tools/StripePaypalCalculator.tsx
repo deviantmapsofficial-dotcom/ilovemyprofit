@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download, Copy, ArrowLeftRight, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/Card';
-import { NumField, num, fmt } from './NumField';
+import { NumField, num } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
 import { formatMoney } from '@/lib/format';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/components/Toast';
@@ -24,6 +25,17 @@ const PRESETS: Preset[] = [
   { key: 'paypal-intl', label: 'PayPal International', pct: 4.49, fixed: 0.49 },
 ];
 
+const PRESET_ADVISORY: Record<string, string> = {
+  'stripe-dom':
+    'Standard Stripe Domestic rate: 2.9% + $0.30. International or currency-converted cards add +1.5% to +2.5% — verify & adjust freely.',
+  'stripe-intl':
+    'Standard Stripe International rate: 4.4% + $0.30 (includes +1.5% cross-border fee). Verify your exact Stripe dashboard rate — always editable.',
+  'paypal-dom':
+    'Standard PayPal Domestic commercial rate: 2.99% + $0.49. Rates vary by country and merchant tier — verify & adjust freely.',
+  'paypal-intl':
+    'Standard PayPal International rate: 4.49% + $0.49 (plus currency conversion spread if applicable) — verify & adjust freely.',
+};
+
 export function StripePaypalCalculator() {
   const { currency } = useApp();
   const { showToast } = useToast();
@@ -38,6 +50,8 @@ export function StripePaypalCalculator() {
     setFeePct(String(p.pct));
     setFixedFee(String(p.fixed));
   };
+
+  const presetAdvisory = PRESET_ADVISORY[activePreset] ?? PRESET_ADVISORY['stripe-dom'];
 
   const pct = num(feePct) / 100;
   const fixed = num(fixedFee);
@@ -178,6 +192,7 @@ export function StripePaypalCalculator() {
             </div>
             <NumField id="sp-fixed" label="Fixed Fee" value={fixedFee} onChange={setFixedFee} symbol={currency.symbol} />
           </div>
+          <AdvisoryNote>{presetAdvisory}</AdvisoryNote>
         </div>
       </Card>
 

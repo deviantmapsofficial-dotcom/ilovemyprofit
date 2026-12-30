@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Download, Copy, Sparkles, Eraser, ArrowLeftRight } from 'lucide-react';
 import { Card } from '@/components/Card';
 import { NumField, num, fmt } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/components/Toast';
 import { buildPdf, summaryTable, sectionHeading } from '@/lib/pdfBrand';
