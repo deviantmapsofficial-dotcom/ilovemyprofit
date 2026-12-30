@@ -11,6 +11,7 @@ import { BreakEvenCalculator } from '@/components/tools/BreakEvenCalculator';
 import { InvoiceReminder } from '@/components/tools/InvoiceReminder';
 import { StripePaypalCalculator } from '@/components/tools/StripePaypalCalculator';
 import { PayoneerWiseCalculator } from '@/components/tools/PayoneerWiseCalculator';
+import { UpworkHourlyCalculator } from '@/components/tools/UpworkHourlyCalculator';
 import { Faq, type FaqItem } from '@/components/Faq';
 
 export interface WorkedExample {
@@ -22,7 +23,7 @@ export interface WorkedExample {
 
 export interface SemanticPageRoute {
   path: string;
-  kind: 'profit' | 'breakeven' | 'invoice' | 'stripe-paypal' | 'payoneer-wise';
+  kind: 'profit' | 'breakeven' | 'invoice' | 'stripe-paypal' | 'payoneer-wise' | 'upwork-hourly';
   title: string;
   description: string;
   h1: string;
@@ -43,7 +44,6 @@ export interface SemanticPageRoute {
   tableHead: string[];
   tableRows: string[][];
   faqs: FaqItem[];
-  relatedTools?: Array<{ to: string; label: string; desc: string }>;
 }
 
 function breadcrumbJsonLd(route: SemanticPageRoute) {
@@ -124,10 +124,14 @@ export default function SemanticCalculatorPage({ route }: { route: SemanticPageR
       <BreakEvenCalculator presetFixed={route.presetFixed} presetPrice={route.presetPrice} presetCost={route.presetCost} />
     ) : route.kind === 'invoice' ? (
       <InvoiceReminder presetLateFee={route.presetLateFee} presetSample={route.presetSample} />
+    ) : route.kind === 'upwork-hourly' ? (
+      <UpworkHourlyCalculator />
     ) : route.kind === 'stripe-paypal' ? (
       <StripePaypalCalculator />
-    ) : (
+    ) : route.kind === 'payoneer-wise' ? (
       <PayoneerWiseCalculator />
+    ) : (
+      <InvoiceReminder presetLateFee={route.presetLateFee} presetSample={route.presetSample} />
     );
 
   return (
@@ -232,24 +236,6 @@ export default function SemanticCalculatorPage({ route }: { route: SemanticPageR
             headingClassName="text-left mb-5"
             listClassName="mt-0"
           />
-
-          {route.relatedTools && route.relatedTools.length > 0 && (
-            <section aria-labelledby="related-tools-heading" className="mt-12">
-              <h2 id="related-tools-heading" className="text-xl font-bold text-ink sm:text-2xl">Related Tools</h2>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {route.relatedTools.map((t) => (
-                  <Link
-                    key={t.to}
-                    to={t.to}
-                    className="rounded-2xl border border-line bg-card p-5 shadow-soft transition-all duration-200 hover:border-accent hover:shadow-md"
-                  >
-                    <p className="text-sm font-bold text-ink">{t.label}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted">{t.desc}</p>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
         </article>
 
         <div className="mx-auto max-w-7xl px-4 pb-4">

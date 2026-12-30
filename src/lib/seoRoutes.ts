@@ -647,9 +647,7 @@ export const SEMANTIC_ROUTES: SemanticPageRoute[] = [
   },
   {
     path: '/upwork-hourly-rate-calculator',
-    kind: 'profit',
-    presetPlatform: 'Upwork',
-    presetFee: 10,
+    kind: 'upwork-hourly',
     title: 'Upwork Hourly Rate & Net Take-Home Pay Calculator (2027) | iLoveMyProfit',
     description:
       'Free Upwork hourly rate calculator for 2027. Upwork takes a 10% freelancer fee — enter your rate and costs to see your real take-home pay per hour and reverse-price any target net income.',
@@ -891,11 +889,6 @@ export const SEMANTIC_ROUTES: SemanticPageRoute[] = [
         a: 'No. The rates here model the transaction fee only. If a payment is settled in a different currency than your account, Stripe and PayPal each add a conversion spread — typically 1–2% — so check your statement and add that percentage into the editable fee field for a true picture.',
       },
     ],
-    relatedTools: [
-      { to: '/payoneer-wise-fee-calculator', label: 'Payoneer & Wise Fee Calculator', desc: 'Compare freelance payouts in PKR, INR, PHP or EUR before you accept a client\'s currency.' },
-      { to: '/upwork-fee-calculator', label: 'Upwork Fee Calculator', desc: 'See what a 10% platform fee does to your fixed-price and hourly contracts.' },
-      { to: '/payment-reminder-generator', label: 'Payment Reminder Generator', desc: 'Polite, firm and urgent reminder templates for overdue invoices.' },
-    ],
   },
   {
     path: '/payoneer-wise-fee-calculator',
@@ -963,11 +956,6 @@ export const SEMANTIC_ROUTES: SemanticPageRoute[] = [
         q: 'Are there fixed fees on top of the percentages?',
         a: 'Depending on your country and receiving method, both services may add small fixed charges — for instance on currency withdrawal to certain banks. These matter more on small, frequent transfers; batching monthly keeps their share minimal.',
       },
-    ],
-    relatedTools: [
-      { to: '/stripe-paypal-fee-calculator', label: 'Stripe & PayPal Fee Calculator', desc: 'Forward and reverse fee tool for direct client payments and invoices.' },
-      { to: '/upwork-hourly-rate-calculator', label: 'Upwork Hourly Rate Calculator', desc: 'Reverse-price your rate so you hit a target net take-home per hour.' },
-      { to: '/fiverr-fee-calculator', label: 'Fiverr Fee Calculator', desc: 'What the flat 20% commission means for your gig pricing and payouts.' },
     ],
   },
   {

@@ -8,10 +8,40 @@ import { buildPdf, summaryTable, sectionHeading } from '@/lib/pdfBrand';
 import { downloadPdf } from '@/lib/pdfShare';
 import { jsPDF } from 'jspdf';
 
-const SOURCE_CURRENCIES = ['USD', 'GBP', 'EUR'] as const;
-const TARGET_CURRENCIES = ['PKR', 'INR', 'PHP', 'EUR', 'GBP'] as const;
+/** Units of currency per 1 USD, used to derive cross rates. */
+const PER_USD: Record<string, number> = {
+  USD: 1, GBP: 0.79, EUR: 0.92, AUD: 1.52, CAD: 1.37, AED: 3.6725, SAR: 3.75,
+  SGD: 1.34, CHF: 0.88, JPY: 152, HKD: 7.8, NZD: 1.64, SEK: 10.5, NOK: 10.7,
+  DKK: 6.85, PLN: 4.0, CZK: 23.2, HUF: 365, CNY: 7.25, ZAR: 18.2, MXN: 17.2,
+  BRL: 5.45, PKR: 278, INR: 83.5, BDT: 118, PHP: 58, NGN: 1550, EGP: 48.5,
+  KES: 129, COP: 4100, IDR: 15800, MYR: 4.45, THB: 34.5, VND: 25400, TRY: 34.5,
+  UAH: 41.5, MAD: 9.9, NPR: 133.5, LKR: 293, RON: 4.58,
+};
 
-const DEFAULT_RATES: Record<string, number> = { PKR: 278, INR: 83.5, PHP: 58, EUR: 0.92, GBP: 0.79 };
+const EARNING_CURRENCIES = [
+  'USD', 'GBP', 'EUR', 'AUD', 'CAD', 'AED', 'SAR', 'SGD', 'CHF', 'JPY', 'HKD',
+  'NZD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'CNY', 'ZAR', 'MXN', 'BRL',
+] as const;
+
+const PAYOUT_PILLS = [
+  'PKR', 'INR', 'BDT', 'PHP', 'NGN', 'EGP', 'EUR', 'GBP', 'USD', 'CAD', 'AUD', 'AED',
+] as const;
+
+const PAYOUT_CURRENCIES = [
+  'PKR', 'INR', 'BDT', 'PHP', 'NGN', 'EGP', 'KES', 'ZAR', 'BRL', 'MXN', 'COP',
+  'IDR', 'MYR', 'THB', 'VND', 'TRY', 'UAH', 'MAD', 'NPR', 'LKR', 'AED', 'SAR',
+  'EUR', 'GBP', 'USD', 'CAD', 'AUD', 'SGD', 'JPY', 'CHF', 'PLN', 'SEK', 'RON',
+] as const;
+
+type Earning = (typeof EARNING_CURRENCIES)[number];
+type Payout = (typeof PAYOUT_CURRENCIES)[number];
+
+const SAME_CURRENCY_FEES = { payoneer: '0.5', wise: '0.2' };
+const CROSS_CURRENCY_FEES = { payoneer: '2.5', wise: '0.75' };
+
+function crossRate(source: string, target: string): number {
+  return PER_USD[target] / PER_USD[source];
+}
 
 function localMoney(v: number, code: string): string {
   return new Intl.NumberFormat('en-US', {
@@ -24,11 +54,36 @@ function localMoney(v: number, code: string): string {
 export function PayoneerWiseCalculator() {
   const { showToast } = useToast();
   const [amount, setAmount] = useState('1000');
-  const [source, setSource] = useState<(typeof SOURCE_CURRENCIES)[number]>('USD');
-  const [target, setTarget] = useState<(typeof TARGET_CURRENCIES)[number]>('PKR');
-  const [rate, setRate] = useState('278');
-  const [payoneerMarkup, setPayoneerMarkup] = useState('2.5');
-  const [wiseFee, setWiseFee] = useState('0.8');
+  const [source, setSource] = useState<Earning>('USD');
+  const [target, setTarget] = useState<Payout>('PKR');
+  const [rate, setRate] = useState(() => String(crossRate('USD', 'PKR')));
+  const [payoneerMarkup, setPayoneerMarkup] = useState(CROSS_CURRENCY_FEES.payoneer);
+  const [wiseFee, setWiseFee] = useState(CROSS_CURRENCY_FEES.wise);
+
+  const sameCurrency = source === target;
+
+  const selectSource = (code: Earning) => {
+    setSource(code);
+    setRate(code === target ? '1.0000' : String(crossRate(code, target)));
+    const fees = code === target ? SAME_CURRENCY_FEES : CROSS_CURRENCY_FEES;
+    setPayoneerMarkup(fees.payoneer);
+    setWiseFee(fees.wise);
+  };
+
+  const selectTarget = (code: Payout) => {
+    setTarget(code);
+    setRate(source === code ? '1.0000' : String(crossRate(source, code)));
+    const fees = source === code ? SAME_CURRENCY_FEES : CROSS_CURRENCY_FEES;
+    setPayoneerMarkup(fees.payoneer);
+    setWiseFee(fees.wise);
+  };
+
+  const resetRates = () => {
+    setRate(source === target ? '1.0000' : String(crossRate(source, target)));
+    const fees = sameCurrency ? SAME_CURRENCY_FEES : CROSS_CURRENCY_FEES;
+    setPayoneerMarkup(fees.payoneer);
+    setWiseFee(fees.wise);
+  };
 
   const amt = num(amount);
   const fx = num(rate);
@@ -39,22 +94,11 @@ export function PayoneerWiseCalculator() {
   const wiseNet = amt * (1 - wf) * fx;
   const savedWithWise = wiseNet - payoneerNet;
 
-  const selectTarget = (code: (typeof TARGET_CURRENCIES)[number]) => {
-    setTarget(code);
-    setRate(String(DEFAULT_RATES[code]));
-  };
-
-  const resetRates = () => {
-    setRate(String(DEFAULT_RATES[target]));
-    setPayoneerMarkup('2.5');
-    setWiseFee('0.8');
-  };
-
   const resultsText = [
     'Payoneer vs Wise Payout Comparison — iLoveMyProfit',
     `Withdrawal: ${localMoney(amt, source)}`,
     `Target currency: ${target} at mid-market rate ${rate}`,
-    `Net via Payoneer (${payoneerMarkup}% FX markup): ${localMoney(payoneerNet, target)}`,
+    `Net via Payoneer (${payoneerMarkup}% ${sameCurrency ? 'same-currency' : 'FX markup'} fee): ${localMoney(payoneerNet, target)}`,
     `Net via Wise (${wiseFee}% transfer fee): ${localMoney(wiseNet, target)}`,
     `Total saved with Wise: ${localMoney(savedWithWise, target)}`,
   ].join('\n');
@@ -76,7 +120,7 @@ export function PayoneerWiseCalculator() {
       y = summaryTable(ctx.doc, ctx.margin, y + 2, ctx.pageW - ctx.margin * 2, [
         { label: 'Withdrawal Amount', value: `${amt.toLocaleString('en-US')} ${source}` },
         { label: 'Mid-Market Rate', value: rate },
-        { label: 'Payoneer FX Markup', value: `${payoneerMarkup}%` },
+        { label: 'Payoneer Fee', value: `${payoneerMarkup}%` },
         { label: 'Net via Payoneer', value: localMoney(payoneerNet, target) },
         { label: 'Wise Transfer Fee', value: `${wiseFee}%` },
         { label: 'Net via Wise', value: localMoney(wiseNet, target), tone: 'green' },
@@ -87,6 +131,9 @@ export function PayoneerWiseCalculator() {
     downloadPdf(doc, 'iLoveMyProfit-Report.pdf');
     showToast('Your PDF report is downloading now.', 'success');
   };
+
+  const selectClass =
+    'w-full rounded-xl border border-line bg-app px-3.5 py-2.5 text-sm font-semibold text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20';
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -107,13 +154,8 @@ export function PayoneerWiseCalculator() {
             <NumField id="pw-amount" label="Withdrawal Amount" value={amount} onChange={setAmount} required hint={`In ${source}`} />
             <div>
               <label htmlFor="pw-source" className="mb-1.5 block text-sm font-medium text-ink">Earning Currency</label>
-              <select
-                id="pw-source"
-                value={source}
-                onChange={(e) => setSource(e.target.value as (typeof SOURCE_CURRENCIES)[number])}
-                className="w-full rounded-xl border border-line bg-app px-3.5 py-2.5 text-sm font-semibold text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
-              >
-                {SOURCE_CURRENCIES.map((c) => (
+              <select id="pw-source" value={source} onChange={(e) => selectSource(e.target.value as Earning)} className={selectClass}>
+                {EARNING_CURRENCIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
@@ -122,8 +164,8 @@ export function PayoneerWiseCalculator() {
 
           <div>
             <span className="mb-1.5 block text-sm font-medium text-ink">Withdraw To</span>
-            <div className="grid grid-cols-5 gap-2" role="group" aria-label="Target currency">
-              {TARGET_CURRENCIES.map((c) => (
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Top freelance payout currencies">
+              {PAYOUT_PILLS.map((c) => (
                 <button
                   key={c}
                   type="button"
@@ -139,6 +181,12 @@ export function PayoneerWiseCalculator() {
                 </button>
               ))}
             </div>
+            <label htmlFor="pw-target" className="sr-only">All payout currencies</label>
+            <select id="pw-target" value={target} onChange={(e) => selectTarget(e.target.value as Payout)} className={`${selectClass} mt-2`}>
+              {PAYOUT_CURRENCIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
           </div>
 
           <NumField
@@ -146,12 +194,28 @@ export function PayoneerWiseCalculator() {
             label={`Mid-Market Rate (1 ${source} → ${target})`}
             value={rate}
             onChange={setRate}
-            hint={`Typical mid-market rate for ${target} in 2027. Check a live rate before you withdraw.`}
+            hint={
+              sameCurrency
+                ? `Same-currency transfer: rate is fixed at 1.0000. Check a live rate before you withdraw.`
+                : `Typical mid-market rate for ${target} in 2027. Check a live rate before you withdraw.`
+            }
           />
           <div className="grid grid-cols-2 gap-3">
-            <NumField id="pw-payoneer" label="Payoneer FX Markup" value={payoneerMarkup} onChange={setPayoneerMarkup} suffix="%" />
+            <NumField
+              id="pw-payoneer"
+              label={sameCurrency ? 'Payoneer Same-Currency Fee' : 'Payoneer FX Markup'}
+              value={payoneerMarkup}
+              onChange={setPayoneerMarkup}
+              suffix="%"
+            />
             <NumField id="pw-wise" label="Wise Transfer Fee" value={wiseFee} onChange={setWiseFee} suffix="%" />
           </div>
+
+          <p className="rounded-xl bg-app p-3 text-xs leading-relaxed text-muted">
+            Cross-currency bank withdrawals via Payoneer typically carry a 2%–3% FX spread (up to 4% in select corridors),
+            while Wise converts at the mid-market rate plus a transparent 0.4%–1.1% variable fee. Every rate and fee box
+            above stays fully editable.
+          </p>
         </div>
       </Card>
 
@@ -162,7 +226,7 @@ export function PayoneerWiseCalculator() {
           <div className="rounded-2xl border border-line bg-app p-4">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted">Net via Payoneer</span>
             <p className="tnum mt-1 text-2xl font-extrabold text-ink">{localMoney(payoneerNet, target)}</p>
-            <p className="mt-1 text-xs text-muted">{payoneerMarkup}% FX markup on {localMoney(amt, source)}</p>
+            <p className="mt-1 text-xs text-muted">{payoneerMarkup}% fee on {localMoney(amt, source)}</p>
           </div>
           <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
             <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Net via Wise</span>
